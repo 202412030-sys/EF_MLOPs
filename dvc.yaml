@@ -1,0 +1,60 @@
+stages:
+
+  preprocess:
+    cmd: python Codigos/preprocessing.py
+    deps:
+      - Data/raw_data
+      - Codigos/preprocessing.py
+    outs:
+      - Data/procesada/train.csv
+      - Data/procesada/test.csv
+
+  train_hpo:
+    cmd: python Codigos/hpo-training.py Data/procesada/train.csv Data/procesada/test.csv Modelos
+    deps:
+      - Codigos/hpo-training.py
+      - Data/procesada/train.csv
+      - Data/procesada/test.csv
+    outs:
+      - Modelos
+
+  inference_prep:
+    cmd: python Codigos/inference.py Data/raw_data Modelos Data/procesada/inference_vars.csv Data/procesada/inference_post.csv Data/procesada/inference_score.csv
+    deps:
+      - Codigos/inference.py
+      - Data/raw_data
+      - Modelos
+    outs:
+      - Data/procesada/inference_vars.csv
+      - Data/procesada/inference_post.csv
+      - Data/procesada/inference_score.csv
+
+  monitor_drift:
+    cmd: python Codigos/monitor_drift.py Data/procesada/train.csv Data/procesada/inference_vars.csv Data/drift/report.html Data/drift/report.json Data/drift/drift_flag.txt
+    deps:
+      - Codigos/monitor_drift.py
+      - Data/procesada/train.csv
+      - Data/procesada/inference_vars.csv
+    outs:
+      - Data/drift/report.html
+      - Data/drift/report.json
+      - Data/drift/drift_flag.txt
+
+  reentrenamiento:
+    cmd: python Codigos/reentrenamiento.py Data/drift/drift_flag.txt Data/procesada/train.csv Data/procesada/test.csv Modelos
+    deps:
+      - Codigos/reentrenamiento.py
+      - Data/drift/drift_flag.txt
+      - Data/procesada/train.csv
+      - Data/procesada/test.csv
+    outs:
+      - Modelos_reentrenados
+
+  postprocessing:
+    cmd: python Codigos/postprocessing.py Data/procesada/inference_score.csv Data/procesada/inference_post.csv Data/inference_output/output_final.csv
+    deps:
+      - Codigos/postprocessing.py
+      - Data/procesada/inference_score.csv
+      - Data/procesada/inference_post.csv
+    outs:
+      - Data/inference_output/output_final.csv

@@ -1,0 +1,19 @@
+artifact_path: lgbm_model
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.10.11
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.1.1
+mlflow_version: 2.3.0
+model_uuid: 8d625823cda64eedb4a893fdd2c811a5
+run_id: 560e381034c0484b9f424f930c72ef16
+utc_time_created: '2025-12-03 02:17:05.371132'

@@ -1,0 +1,176 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python Codigos/preprocessing.py
+    deps:
+    - path: Codigos/preprocessing.py
+      hash: md5
+      md5: 9e3a62ae5c4c411be6d154a98f281fc7
+      size: 4000
+    - path: Data/raw_data
+      hash: md5
+      md5: ffec91912f0b91ad56409617e266b51b.dir
+      size: 134583879
+      nfiles: 1
+    outs:
+    - path: Data/procesada/test.csv
+      hash: md5
+      md5: 9dd2f82d7786dac087d46b6975a440a8
+      size: 34242515
+    - path: Data/procesada/train.csv
+      hash: md5
+      md5: 5f6deed6ea4121cfda35795bff813d10
+      size: 69533775
+  train:
+    cmd: python Codigos/training.py Data/procesada/train.csv 
+      Data/procesada/test.csv Modelos
+    deps:
+    - path: Codigos/training.py
+      hash: md5
+      md5: 1c826ff46a15dbc067595a53cdab0537
+      size: 6173
+    - path: Data/procesada/test.csv
+      hash: md5
+      md5: 13bd5d9ebcfb16868f070b97175158d3
+      size: 94766325
+    - path: Data/procesada/train.csv
+      hash: md5
+      md5: 9df38af45df28509191126a2dcfe3dc7
+      size: 192416073
+    outs:
+    - path: Modelos
+      hash: md5
+      md5: dcf3ad9203ca1ce0d56fa4c6255d6da7.dir
+      size: 357895
+      nfiles: 2
+  train_hpo:
+    cmd: python Codigos/hpo-training.py Data/procesada/train.csv 
+      Data/procesada/test.csv Modelos
+    deps:
+    - path: Codigos/hpo-training.py
+      hash: md5
+      md5: cac4bcdf1ed347ed57abb3add3e8f4f6
+      size: 6938
+    - path: Data/procesada/test.csv
+      hash: md5
+      md5: 9dd2f82d7786dac087d46b6975a440a8
+      size: 34242515
+    - path: Data/procesada/train.csv
+      hash: md5
+      md5: 5f6deed6ea4121cfda35795bff813d10
+      size: 69533775
+    outs:
+    - path: Modelos
+      hash: md5
+      md5: c70cd43e225f62e076f9cc8166e6565d.dir
+      size: 334808
+      nfiles: 2
+  inference_prep:
+    cmd: python Codigos/inference.py Data/raw_data Modelos 
+      Data/procesada/inference_vars.csv Data/procesada/inference_post.csv 
+      Data/procesada/inference_score.csv
+    deps:
+    - path: Codigos/inference.py
+      hash: md5
+      md5: 635d432d756aabcd7d4182196a921bbd
+      size: 5045
+    - path: Data/raw_data
+      hash: md5
+      md5: ffec91912f0b91ad56409617e266b51b.dir
+      size: 134583879
+      nfiles: 1
+    - path: Modelos
+      hash: md5
+      md5: c70cd43e225f62e076f9cc8166e6565d.dir
+      size: 334808
+      nfiles: 2
+    outs:
+    - path: Data/procesada/inference_post.csv
+      hash: md5
+      md5: 202c81c13b0b549d02e21c96e1a93c65
+      size: 29739216
+    - path: Data/procesada/inference_score.csv
+      hash: md5
+      md5: 2fd0315cf770faa2422cc68481d991b9
+      size: 28492786
+    - path: Data/procesada/inference_vars.csv
+      hash: md5
+      md5: f71de6358cf58925c1a13e7805428468
+      size: 109296065
+  monitor_drift:
+    cmd: python Codigos/monitor_drift.py Data/procesada/train.csv 
+      Data/procesada/inference_vars.csv Data/drift/report.html 
+      Data/drift/report.json Data/drift/drift_flag.txt
+    deps:
+    - path: Codigos/monitor_drift.py
+      hash: md5
+      md5: 7c8b378d5c1984eb1c23d45356fa56e6
+      size: 2733
+    - path: Data/procesada/inference_vars.csv
+      hash: md5
+      md5: f71de6358cf58925c1a13e7805428468
+      size: 109296065
+    - path: Data/procesada/train.csv
+      hash: md5
+      md5: 5f6deed6ea4121cfda35795bff813d10
+      size: 69533775
+    outs:
+    - path: Data/drift/drift_flag.txt
+      hash: md5
+      md5: cfcd208495d565ef66e7dff9f98764da
+      size: 1
+    - path: Data/drift/report.html
+      hash: md5
+      md5: ebae66e1b5c4a26443d02c58b5499fda
+      size: 6270706
+    - path: Data/drift/report.json
+      hash: md5
+      md5: be234003bcd097f6b1b0bcbacff9a04e
+      size: 58173
+  reentrenamiento:
+    cmd: python Codigos/reentrenamiento.py Data/drift/drift_flag.txt 
+      Data/procesada/train.csv Data/procesada/test.csv Modelos
+    deps:
+    - path: Codigos/reentrenamiento.py
+      hash: md5
+      md5: be925f40848c9d7bbe77bfe5413c4d04
+      size: 2422
+    - path: Data/drift/drift_flag.txt
+      hash: md5
+      md5: cfcd208495d565ef66e7dff9f98764da
+      size: 1
+    - path: Data/procesada/test.csv
+      hash: md5
+      md5: 9dd2f82d7786dac087d46b6975a440a8
+      size: 34242515
+    - path: Data/procesada/train.csv
+      hash: md5
+      md5: 5f6deed6ea4121cfda35795bff813d10
+      size: 69533775
+    outs:
+    - path: Modelos_reentrenados
+      hash: md5
+      md5: c5a57b3f7ae6081b3d3d76e52bfc2ba0.dir
+      size: 50
+      nfiles: 1
+  postprocessing:
+    cmd: python Codigos/postprocessing.py Data/procesada/inference_score.csv 
+      Data/procesada/inference_post.csv Data/inference_output/output_final.csv
+    deps:
+    - path: Codigos/postprocessing.py
+      hash: md5
+      md5: 9e76f21e9fe51906e2bcb4a19c354903
+      size: 3505
+    - path: Data/procesada/inference_post.csv
+      hash: md5
+      md5: 202c81c13b0b549d02e21c96e1a93c65
+      size: 29739216
+    - path: Data/procesada/inference_score.csv
+      hash: md5
+      md5: 2fd0315cf770faa2422cc68481d991b9
+      size: 28492786
+    outs:
+    - path: Data/inference_output/output_final.csv
+      hash: md5
+      md5: 6f96ab1ed4596322519c96ef5fd04652
+      size: 42629431
