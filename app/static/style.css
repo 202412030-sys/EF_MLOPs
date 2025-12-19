@@ -1,0 +1,149 @@
+/* General */
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: #2d2f36; /* Fondo oscuro */
+    color: #fff;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.container {
+    background-color: #1e2128; /* Fondo oscuro */
+    border-radius: 20px;
+    padding: 40px;
+    width: 80%;
+    max-width: 950px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    text-align: center;
+}
+
+/* Header */
+.header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+}
+
+.header p {
+    font-size: 18px;
+    margin-bottom: 30px;
+    color: #bbb;
+}
+
+/* Formulario */
+.form-section {
+    margin-bottom: 30px;
+}
+
+form input {
+    padding: 12px;
+    width: 60%;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 2px solid #ccc;
+    margin-right: 15px;
+    background-color: #3a3f47;
+    color: white;
+    transition: all 0.3s;
+}
+
+form input:focus {
+    outline: none;
+    border-color: #28a745;
+}
+
+form button {
+    padding: 12px 20px;
+    background-color: #28a745;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background-color 0.3s;
+    font-size: 18px;
+}
+
+form button:hover {
+    background-color: #218838;
+}
+
+/* Resultados */
+.result-section {
+    margin-top: 40px;
+}
+
+.client-id {
+    font-size: 20px;
+    font-weight: 500;
+    word-break: break-all;
+    margin-top: 20px;
+}
+
+/* VELOCÍMETRO */
+.gauge-wrapper {
+    width: 450px;
+    margin: 30px auto;
+    position: relative;
+}
+
+.gauge {
+    width: 100%;
+}
+
+.arc-base {
+    fill: none;
+    stroke: #ddd;
+    stroke-width: 18;
+}
+
+.arc-active {
+    fill: none;
+    stroke: linear-gradient(to right, red, orange, green);
+    stroke-width: 18;
+    stroke-linecap: round;
+    stroke-dasharray: 0 100;
+    transition: stroke-dasharray 1s ease-out;
+}
+
+.needle {
+    stroke: #fff; /* Color inicial de la aguja */
+    stroke-width: 4;
+    transform-origin: 200px 200px;
+    transform: rotate(-90deg); /* Posición inicial */
+    transition: transform 1s ease-out; /* Transición más suave */
+}
+
+.center-dot {
+    fill: #333;
+}
+
+/* Valor del Score */
+.speed-readout {
+    margin-top: -40px;
+    font-size: 42px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.unit {
+    font-size: 16px;
+    opacity: 0.7;
+    color: #ccc;
+}
+
+/* Detalles */
+.details p {
+    font-size: 18px;
+    margin: 10px 0;
+    color: #ccc;
+}
+
+/* Error */
+.error {
+    color: red;
+    font-weight: bold;
+    margin-top: 20px;
+}
