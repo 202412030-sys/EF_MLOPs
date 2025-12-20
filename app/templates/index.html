@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>{{ title }}</h1>
+        <p>Dataset activo del mes | Estado: <strong>CARGADO</strong></p>
+    </div>
+
+    <!-- FORMULARIO -->
+    <div class="form-section">
+        <form method="POST" action="/consultar">
+            <label for="key_value">Código único de cliente:</label><br>
+            <input type="text" name="key_value" id="key_value" placeholder="Ej: 9125115" required>
+            <button type="submit">Consultar</button>
+        </form>
+    </div>
+
+    {% if client_data %}
+    <div class="result-section">
+        <h3>Resultado de la consulta para el cliente</h3>
+        <p class="client-id">{{ client_data['key_value'] }}</p>
+
+        <!-- VELOCÍMETRO -->
+        <div class="gauge-wrapper">
+            <svg viewBox="0 0 400 240" class="gauge">
+                <path d="M40 200 A160 160 0 0 1 360 200" class="arc-base"/>
+                <path d="M40 200 A160 160 0 0 1 360 200" class="arc-active" pathLength="100"/>
+                <line x1="200" y1="200" x2="200" y2="70" class="needle" id="needle"/>
+                <circle cx="200" cy="200" r="7" class="center-dot"/>
+            </svg>
+            <div class="speed-readout">
+                <span id="scoreValue">{{ client_data['score'] }}</span>
+                <span class="unit">Score</span>
+            </div>
+        </div>
+
+        <!-- DETALLES -->
+        <div class="details">
+            <p><strong>Score Final:</strong> {{ client_data['score'] }}</p>
+            <p><strong>Probabilidad:</strong> {{ client_data['prob_compra'] }}</p>
+            <p><strong>Segmentación:</strong> {{ client_data['segmentation'] }}</p>
+        </div>
+    </div>
+
+    <!-- PASAR SCORE AL JS -->
+    <script>
+        const SCORE_NORMALIZED = {{ client_data['score'] / 100 }};
+    </script>
+    {% endif %}
+
+    {% if error %}
+    <div class="error">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+</div>
+
+<script src="{{ url_for('static', filename='gauge.js') }}"></script>
+</body>
+</html>

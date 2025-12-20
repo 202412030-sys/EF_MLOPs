@@ -1,0 +1,7 @@
+Collecting email-validator
+  Using cached email_validator-2.3.0-py3-none-any.whl.metadata (26 kB)
+Requirement already satisfied: dnspython>=2.0.0 in e:\maestria_cursos\cuarto semestre\machine learning operations (mlops)\proyecto_final\examen_final\.venv\lib\site-packages (from email-validator) (2.8.0)
+Requirement already satisfied: idna>=2.0.0 in e:\maestria_cursos\cuarto semestre\machine learning operations (mlops)\proyecto_final\examen_final\.venv\lib\site-packages (from email-validator) (3.11)
+Using cached email_validator-2.3.0-py3-none-any.whl (35 kB)
+Installing collected packages: email-validator
+Successfully installed email-validator-2.3.0
