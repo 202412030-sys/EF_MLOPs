@@ -16,14 +16,14 @@ stages:
       - Data/procesada/train.csv
       - Data/procesada/test.csv
     outs:
-      - Modelos
+      - Modelos/
 
   inference_prep:
     cmd: python Codigos/inference.py Data/raw_data Modelos Data/procesada/inference_vars.csv Data/procesada/inference_post.csv Data/procesada/inference_score.csv
     deps:
       - Codigos/inference.py
       - Data/raw_data
-      - Modelos
+      - Modelos/
     outs:
       - Data/procesada/inference_vars.csv
       - Data/procesada/inference_post.csv
@@ -48,7 +48,7 @@ stages:
       - Data/procesada/train.csv
       - Data/procesada/test.csv
     outs:
-      - Modelos_reentrenados
+      - Modelos_reentrenados/
 
   postprocessing:
     cmd: python Codigos/postprocessing.py Data/procesada/inference_score.csv Data/procesada/inference_post.csv Data/inference_output/output_final.csv

@@ -4,37 +4,105 @@ import pandas as pd
 import numpy as np
 import pickle
 import glob
-from preprocessing import process_vars
+import json
+import time
+import psutil
+import mlflow
 
 # ============================================================
-# 1. Obtener el último modelo campeón
+# PREPROCESSING PARA INFERENCIA (INDEPENDIENTE DEL TRAIN)
+# ============================================================
+
+def process_vars_inference(df):
+
+    df = df.replace(['', 'null', 'None'], np.nan)
+
+    # VARIABLES NUMÉRICAS
+    numeric_vars = [
+        'nro_producto_6m',
+        'prom_uso_tc_rccsf3m',
+        'ctd_sms_received',
+        'max_usotcribksf06m',
+        'ctd_camptot06m',
+        'dsv_svppallsf06m'
+    ]
+
+    for col in numeric_vars:
+        if col in df.columns:
+            df[col] = df[col].fillna(-9999999).astype("float32")
+
+    # VARIABLE CATEGÓRICA CONTROLADA
+    if "ent_1erlntcrallsfm01" in df.columns:
+        df["ent_1erlntcrallsfm01"] = df["ent_1erlntcrallsfm01"].fillna("SV")
+        df.loc[
+            ~df["ent_1erlntcrallsfm01"].isin(["INTERBANK"]),
+            "ent_1erlntcrallsfm01"
+        ] = "OTRO"
+
+        df = pd.get_dummies(
+            df,
+            columns=["ent_1erlntcrallsfm01"],
+            dtype="int8"
+        )
+
+    # COLUMNAS A ELIMINAR (NO necesarias para el modelo)
+    drop_cols = [
+        "partition",
+        "codunicocli",
+        "grp_campecs06m",
+        "fch_creacion"
+    ]
+
+    for col in drop_cols:
+        if col in df.columns:
+            df.drop(columns=col, inplace=True)
+
+    # ELIMINAR OBJECTS RESTANTES
+    obj_cols = df.select_dtypes(include=["object"]).columns
+    if len(obj_cols) > 0:
+        df.drop(columns=obj_cols, inplace=True)
+
+    return df
+
+
+# ============================================================
+# OBTENER MODELO CAMPEÓN (ROBUSTO)
 # ============================================================
 
 def get_latest_model(model_dir):
-    folders = sorted(
-        [f.path for f in os.scandir(model_dir) if f.is_dir()],
-        reverse=True
+
+    meta_files = glob.glob(
+        os.path.join(model_dir, "**", "metadata.json"),
+        recursive=True
     )
 
-    if not folders:
-        raise ValueError("ERROR: No hay modelos entrenados en Modelos/")
+    if not meta_files:
+        raise ValueError("ERROR: No se encontró metadata.json en Modelos/")
 
-    latest_folder = folders[0]
-    model_files = glob.glob(os.path.join(latest_folder, "*.pkl"))
+    latest_meta = max(meta_files, key=os.path.getmtime)
 
-    if len(model_files) == 0:
-        raise ValueError("ERROR: No se encontró archivo .pkl en el último modelo.")
+    with open(latest_meta) as f:
+        meta = json.load(f)
 
-    print(f"[INFO] Usando modelo campeón: {model_files[0]}")
-    return model_files[0]
+    model_path = os.path.join(os.path.dirname(latest_meta), "model.pkl")
+
+    if not os.path.exists(model_path):
+        raise ValueError("ERROR: metadata.json existe pero no model.pkl")
+
+    print(f"[INFO] Usando modelo campeón: {meta['model']} | AUC={meta['auc']:.4f}")
+    return model_path
 
 
 # ============================================================
-# 2. Pipeline de Inferencia
+# PIPELINE DE INFERENCIA
 # ============================================================
 
 def run_inference(input_dir, model_dir, out_vars, out_post, out_score):
+
     print("\n===== INICIO DE INFERENCIA =====")
+
+    mlflow.set_tracking_uri("file:./mlruns")
+    mlflow.set_experiment("MLOps_Inference")
 
     files = glob.glob(os.path.join(input_dir, "*.csv"))
     if not files:
@@ -43,91 +111,96 @@ def run_inference(input_dir, model_dir, out_vars, out_post, out_score):
     input_path = files[0]
     print(f"[INFO] Archivo de inferencia: {input_path}")
 
-    df = pd.read_csv(input_path)
-    print(f"[INFO] Data cruda cargada: {df.shape}")
-
-    # ============================================================
-    # CREAR prop_contacto = prob_value_contact
-    # ============================================================
-
-    if "prob_value_contact" not in df.columns:
-        raise ValueError("ERROR: la columna prob_value_contact NO existe en raw_data")
-
-    df["prop_contacto"] = df["prob_value_contact"] * 1.0
-
-    # ============================================================
-    # VALIDAR monto
-    # ============================================================
-
-    if "monto" not in df.columns:
-        raise ValueError("ERROR: la columna monto no existe en raw_data")
-
-    # ============================================================
-    # PREPROCESAMIENTO PARA EL MODELO
-    # ============================================================
-
-    df_processed = process_vars(df.copy())
-
-    if "target" in df_processed.columns:
-        df_processed = df_processed.drop(columns=["target"])
-
-    # ============================================================
+    # ------------------------------------------------------------
     # CARGAR MODELO
-    # ============================================================
+    # ------------------------------------------------------------
 
     model_path = get_latest_model(model_dir)
     with open(model_path, "rb") as f:
         model = pickle.load(f)
 
-    # Normalizar columnas
-    if hasattr(model, "feature_names_in_"):
-        expected_cols = list(model.feature_names_in_)
-    else:
-        expected_cols = df_processed.columns.tolist()
-
-    for col in expected_cols:
-        if col not in df_processed.columns:
-            df_processed[col] = 0
-
-    df_model_input = df_processed[expected_cols]
-
-    # ============================================================
-    # PREDICCIÓN
-    # ============================================================
-
-    y_pred = model.predict_proba(df_model_input)[:, 1]
-
-    df_score = pd.DataFrame({
-        "key_value": df["key_value"] if "key_value" in df.columns else np.arange(len(df)),
-        "prop_compra": y_pred
-    })
-
-    # ============================================================
-    # VARIABLES PARA POSTPROCESSING
-    # ============================================================
-
-    df_post = df[["key_value", "prop_contacto", "monto"]].copy()
-
-    # ============================================================
-    # GUARDAR OUTPUTS
-    # ============================================================
-
     os.makedirs(os.path.dirname(out_vars), exist_ok=True)
     os.makedirs(os.path.dirname(out_post), exist_ok=True)
     os.makedirs(os.path.dirname(out_score), exist_ok=True)
 
-    df_model_input.to_csv(out_vars, index=False)
-    df_post.to_csv(out_post, index=False)
-    df_score.to_csv(out_score, index=False)
+    start_time = time.time()
+    process = psutil.Process(os.getpid())
 
-    print(f"[INFO] Guardado inference_vars.csv en: {out_vars}")
-    print(f"[INFO] Guardado inference_post.csv en: {out_post}")
-    print(f"[INFO] Guardado inference_score.csv en: {out_score}")
+    with mlflow.start_run(run_name="inference_run"):
+
+        df = pd.read_csv(input_path)
+        print(f"[INFO] Data cruda cargada: {df.shape}")
+
+        # ------------------------------------------------------------
+        # VARIABLES NECESARIAS PARA POSTPROCESSING
+        # ------------------------------------------------------------
+
+        if "prob_value_contact" not in df.columns:
+            raise ValueError("ERROR: falta columna prob_value_contact")
+
+        if "monto" not in df.columns:
+            raise ValueError("ERROR: falta columna monto")
+
+        df["prop_contacto"] = df["prob_value_contact"].astype("float32")
+
+        # ------------------------------------------------------------
+        # PREPROCESAMIENTO PARA EL MODELO
+        # ------------------------------------------------------------
+
+        df_processed = process_vars_inference(df.copy())
+
+        if "target" in df_processed.columns:
+            df_processed = df_processed.drop(columns=["target"])
+
+        # ------------------------------------------------------------
+        # ALINEAR FEATURES CON EL MODELO
+        # ------------------------------------------------------------
+
+        if hasattr(model, "feature_names_in_"):
+            expected_cols = list(model.feature_names_in_)
+            for col in expected_cols:
+                if col not in df_processed.columns:
+                    df_processed[col] = 0
+            df_model_input = df_processed[expected_cols]
+        else:
+            df_model_input = df_processed
+
+        # ------------------------------------------------------------
+        # PREDICCIÓN
+        # ------------------------------------------------------------
+
+        y_pred = model.predict_proba(df_model_input)[:, 1]
+
+        df_score = pd.DataFrame({
+            "key_value": df["key_value"]
+            if "key_value" in df.columns
+            else np.arange(len(df)),
+            "prop_compra": y_pred.astype("float32")
+        })
+
+        df_post = df[["key_value", "prop_contacto", "monto"]].copy()
+
+        # ------------------------------------------------------------
+        # GUARDAR OUTPUTS
+        # ------------------------------------------------------------
+
+        df_model_input.to_csv(out_vars, index=False)
+        df_post.to_csv(out_post, index=False)
+        df_score.to_csv(out_score, index=False)
+
+        elapsed = time.time() - start_time
+        mem = process.memory_info().rss / 1024**3
+
+        mlflow.log_metric("rows_scored", len(df_score))
+        mlflow.log_metric("time_seconds", elapsed)
+        mlflow.log_metric("memory_gb", mem)
+
+    print(f"[OK] Inferencia completada en {elapsed:.2f}s | RAM usada: {mem:.2f}GB")
     print("===== FIN DE INFERENCIA =====")
-    
+
 
 # ============================================================
-# 3. Main para DVC
+# MAIN PARA DVC
 # ============================================================
 
 if __name__ == "__main__":
@@ -138,10 +211,10 @@ if __name__ == "__main__":
             "<vars_out.csv> <post_out.csv> <score_out.csv>"
         )
 
-    input_dir = sys.argv[1]
-    model_dir = sys.argv[2]
-    out_vars = sys.argv[3]
-    out_post = sys.argv[4]
-    out_score = sys.argv[5]
-
-    run_inference(input_dir, model_dir, out_vars, out_post, out_score)
+    run_inference(
+        sys.argv[1],
+        sys.argv[2],
+        sys.argv[3],
+        sys.argv[4],
+        sys.argv[5]
+    )

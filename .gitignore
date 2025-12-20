@@ -2,3 +2,30 @@
 /data_drift_report.html
 /Modelos
 /Modelos_reentrenados
+raw_data/
+
+# Entornos
+.venv/
+airflow/
+airflow_env/
+.vscode/
+.python-version
+
+# Python
+__pycache__/
+*.pyc
+
+# Datos
+Data/raw_data/*.csv
+Data/procesada/
+Data/inference_output/
+Data/drift/
+
+# MLflow
+mlruns/
+
+# CatBoost
+catboost_info/
+
+# Temporales
+data_hash.txt
