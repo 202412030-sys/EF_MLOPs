@@ -5,49 +5,43 @@ stages:
     deps:
     - path: Codigos/preprocessing.py
       hash: md5
-      md5: 02e51c8013d5c85f5a91113c2995ba60
-      size: 3772
-      isexec: true
+      md5: 42e6a9109885aa510dc1a3d6a129adf1
+      size: 5907
     - path: Data/raw_data
       hash: md5
-      md5: e9b31b58007bbe516f17bd8ea5a96d10.dir
-      size: 270438009
-      nfiles: 2
+      md5: d24dad640bb01d25b13481386f904e48.dir
+      size: 408989084
+      nfiles: 3
     outs:
     - path: Data/procesada/test.csv
       hash: md5
-      md5: 1f36eea48f86fc81d37fcb6e456280fa
-      size: 67137291
-      isexec: true
+      md5: a51b3af855482b9bf25429e2fa4021d5
+      size: 101231124
     - path: Data/procesada/train.csv
       hash: md5
-      md5: 0007021b0dcd882e854184326249b57a
-      size: 136268681
-      isexec: true
+      md5: e407ae9e10689c2e78a3a07d25924464
+      size: 205596937
   train_hpo:
     cmd: python Codigos/hpo-training.py Data/procesada/train.csv 
       Data/procesada/test.csv Modelos
     deps:
     - path: Codigos/hpo-training.py
       hash: md5
-      md5: b9a3282cf242696472c72ada80d26a28
-      size: 6077
-      isexec: true
+      md5: 405c053fc9e7a6fbb4f11991548122eb
+      size: 8381
     - path: Data/procesada/test.csv
       hash: md5
-      md5: 1f36eea48f86fc81d37fcb6e456280fa
-      size: 67137291
-      isexec: true
+      md5: a51b3af855482b9bf25429e2fa4021d5
+      size: 101231124
     - path: Data/procesada/train.csv
       hash: md5
-      md5: 0007021b0dcd882e854184326249b57a
-      size: 136268681
-      isexec: true
+      md5: e407ae9e10689c2e78a3a07d25924464
+      size: 205596937
     outs:
     - path: Modelos/
       hash: md5
-      md5: e495a82152452238bc065c6a879e76c7.dir
-      size: 985265
+      md5: 6198b7cc3777f959df68785205a9f2f4.dir
+      size: 659174
       nfiles: 2
   inference_prep:
     cmd: python Codigos/inference.py Data/raw_data Modelos 
@@ -58,33 +52,29 @@ stages:
       hash: md5
       md5: d3cc4e578cd68256fc65d72a3f315430
       size: 7022
-      isexec: true
     - path: Data/raw_data
       hash: md5
-      md5: e9b31b58007bbe516f17bd8ea5a96d10.dir
-      size: 270438009
-      nfiles: 2
+      md5: d24dad640bb01d25b13481386f904e48.dir
+      size: 408989084
+      nfiles: 3
     - path: Modelos/
       hash: md5
-      md5: e495a82152452238bc065c6a879e76c7.dir
-      size: 985265
+      md5: 6198b7cc3777f959df68785205a9f2f4.dir
+      size: 659174
       nfiles: 2
     outs:
     - path: Data/procesada/inference_post.csv
       hash: md5
-      md5: a07cd8281ff067f313ef0a37180fd990
-      size: 26770043
-      isexec: true
+      md5: 041134228ecc28c2bbec65bc59397d2a
+      size: 27161373
     - path: Data/procesada/inference_score.csv
       hash: md5
-      md5: 5a6e84b20fd68e7d2fd0a69c01e9521a
-      size: 25088190
-      isexec: true
+      md5: 11b622e355b1a52db8be10de0a905a42
+      size: 25521108
     - path: Data/procesada/inference_vars.csv
       hash: md5
-      md5: 8c828802a2eb46f1c2fa24eb5e5f397a
-      size: 100490322
-      isexec: true
+      md5: 616d93b09918c79bd7d1aa765c279df8
+      size: 102102867
   monitor_drift:
     cmd: python Codigos/monitor_drift.py Data/procesada/train.csv 
       Data/procesada/inference_vars.csv Data/drift/report.html 
@@ -94,33 +84,27 @@ stages:
       hash: md5
       md5: 7c8b378d5c1984eb1c23d45356fa56e6
       size: 2733
-      isexec: true
     - path: Data/procesada/inference_vars.csv
       hash: md5
-      md5: 8c828802a2eb46f1c2fa24eb5e5f397a
-      size: 100490322
-      isexec: true
+      md5: 616d93b09918c79bd7d1aa765c279df8
+      size: 102102867
     - path: Data/procesada/train.csv
       hash: md5
-      md5: 0007021b0dcd882e854184326249b57a
-      size: 136268681
-      isexec: true
+      md5: e407ae9e10689c2e78a3a07d25924464
+      size: 205596937
     outs:
     - path: Data/drift/drift_flag.txt
       hash: md5
       md5: cfcd208495d565ef66e7dff9f98764da
       size: 1
-      isexec: true
     - path: Data/drift/report.html
       hash: md5
-      md5: 28903618cb7abb1e14efc50b6f84a7e4
-      size: 6337713
-      isexec: true
+      md5: e6c66f7f7ced027dc24c434447073634
+      size: 6519243
     - path: Data/drift/report.json
       hash: md5
-      md5: 8b72fce0a26c2cd39f3b7af627b71fe2
-      size: 58611
-      isexec: true
+      md5: 9901367a2d9a28265d7816dabfdd5894
+      size: 58618
   reentrenamiento:
     cmd: python Codigos/reentrenamiento.py Data/drift/drift_flag.txt 
       Data/procesada/train.csv Data/procesada/test.csv Modelos
@@ -129,26 +113,22 @@ stages:
       hash: md5
       md5: be925f40848c9d7bbe77bfe5413c4d04
       size: 2422
-      isexec: true
     - path: Data/drift/drift_flag.txt
       hash: md5
       md5: cfcd208495d565ef66e7dff9f98764da
       size: 1
-      isexec: true
     - path: Data/procesada/test.csv
       hash: md5
-      md5: 1f36eea48f86fc81d37fcb6e456280fa
-      size: 67137291
-      isexec: true
+      md5: a51b3af855482b9bf25429e2fa4021d5
+      size: 101231124
     - path: Data/procesada/train.csv
       hash: md5
-      md5: 0007021b0dcd882e854184326249b57a
-      size: 136268681
-      isexec: true
+      md5: e407ae9e10689c2e78a3a07d25924464
+      size: 205596937
     outs:
     - path: Modelos_reentrenados/
       hash: md5
-      md5: e61dbb0e8944fe301e4b872d406bfadc.dir
+      md5: c5a57b3f7ae6081b3d3d76e52bfc2ba0.dir
       size: 50
       nfiles: 1
   postprocessing:
@@ -159,20 +139,16 @@ stages:
       hash: md5
       md5: 9e76f21e9fe51906e2bcb4a19c354903
       size: 3505
-      isexec: true
     - path: Data/procesada/inference_post.csv
       hash: md5
-      md5: a07cd8281ff067f313ef0a37180fd990
-      size: 26770043
-      isexec: true
+      md5: 041134228ecc28c2bbec65bc59397d2a
+      size: 27161373
     - path: Data/procesada/inference_score.csv
       hash: md5
-      md5: 5a6e84b20fd68e7d2fd0a69c01e9521a
-      size: 25088190
-      isexec: true
+      md5: 11b622e355b1a52db8be10de0a905a42
+      size: 25521108
     outs:
     - path: Data/inference_output/output_final.csv
       hash: md5
-      md5: e731f2606010995a3d7af331ccbb3768
-      size: 36984938
-      isexec: true
+      md5: d97c79a6cde2b122e9d874a0620ae019
+      size: 37484118
